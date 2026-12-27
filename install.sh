@@ -44,7 +44,6 @@ command -v curl >/dev/null || missing+=(curl)
 if ! command -v pw-record >/dev/null || ! command -v pw-dump >/dev/null; then
     missing+=(pipewire-bin)
 fi
-command -v notify-send >/dev/null || missing+=(libnotify-bin)
 if [[ -z ${WAYLAND_DISPLAY:-} ]]; then
     command -v xdotool >/dev/null || missing+=(xdotool)
 elif [[ ${XDG_CURRENT_DESKTOP:-} != *GNOME* ]]; then

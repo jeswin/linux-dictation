@@ -43,10 +43,30 @@ impl ksni::Tray for Tray {
     fn icon_name(&self) -> String {
         match self.state {
             State::Idle => "audio-input-microphone",
-            State::Recording => "media-record",
+            State::Recording => "", // Use the red pixmap even with monochrome icon themes.
             State::Busy => "system-run",
         }
         .into()
+    }
+    fn icon_pixmap(&self) -> Vec<ksni::Icon> {
+        if self.state != State::Recording {
+            return Vec::new();
+        }
+        // A red record dot with a smooth edge, in StatusNotifierItem ARGB format.
+        let size = 32;
+        let mut data = Vec::with_capacity(size * size * 4);
+        for y in 0..size {
+            for x in 0..size {
+                let radius = (x as f32 - 15.5).hypot(y as f32 - 15.5);
+                let alpha = ((13.5 - radius).clamp(0.0, 1.0) * 255.0) as u8;
+                data.extend_from_slice(&[alpha, 255, 52, 63]);
+            }
+        }
+        vec![ksni::Icon {
+            width: size as i32,
+            height: size as i32,
+            data,
+        }]
     }
     fn activate(&mut self, _: i32, _: i32) {
         let _ = self.tx.send(Action::Toggle);
@@ -87,12 +107,6 @@ impl ksni::Tray for Tray {
             .into(),
         ]
     }
-}
-fn notify(msg: &str) {
-    eprintln!("{msg}");
-    let _ = Command::new("notify-send")
-        .args(["-t", "1800", "Linux Dictation", msg])
-        .status();
 }
 struct Recording {
     child: Child,
@@ -230,12 +244,12 @@ fn main() -> Result<()> {
                 let Some(r) = recording.take() else { continue };
                 if !r.cancel.load(Ordering::Acquire) {
                     match result {
-                        Err(e) => notify(&format!("{e:#}")),
-                        Ok(_) if state == State::Recording => notify(
+                        Err(e) => eprintln!("{e:#}"),
+                        Ok(_) if state == State::Recording => eprintln!(
                             "Recorder stopped. Check the microphone setting and PipeWire input.",
                         ),
-                        Ok(false) => notify("No speech detected"),
-                        Ok(true) => notify("Dictation finished"),
+                        Ok(false) => eprintln!("No speech detected"),
+                        Ok(true) => eprintln!("Dictation finished"),
                     }
                 }
                 state = State::Idle;
@@ -244,9 +258,9 @@ fn main() -> Result<()> {
                 Ok(r) => {
                     recording = Some(r);
                     state = State::Recording;
-                    notify("Listening… Keep the text field focused. Press again to finish.");
+                    eprintln!("Recording started");
                 }
-                Err(e) => notify(&format!("{e:#}")),
+                Err(e) => eprintln!("{e:#}"),
             },
             Action::Toggle if state == State::Busy => continue,
             Action::Toggle | Action::Cancel => {

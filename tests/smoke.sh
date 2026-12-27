@@ -25,7 +25,6 @@ grep -F "mic-mute-static=['XF86AudioMicMute']" "$HOME/.config/glib-2.0/settings/
 echo '<Super>c' > "$HOME/.config/linux-dictation/hotkey"
 ./install.sh --apply
 grep -F "binding='<Super>c'" "$HOME/.config/glib-2.0/settings/keyfile"
-echo alsa_input.usb-test.iec958-stereo > "$HOME/.config/linux-dictation/microphone"
 
 # Use a fake wtype to capture keystrokes without touching a real desktop.
 export XDG_CURRENT_DESKTOP=sway
@@ -56,9 +55,23 @@ wait_for_text() {
     echo "Did not receive $1" >&2
     exit 1
 }
-"$app" &
+tray_property() {
+    busctl --user get-property "org.kde.StatusNotifierItem-$pid-1" \
+        /StatusNotifierItem org.kde.StatusNotifierItem "$1"
+}
+"$app" 2>"$HOME/tray.log" &
 pid=$!
 sleep .5
+test "$(tray_property IconName)" = 's "audio-input-microphone"'
+# A failed start must stay silent too.
+echo 123 > "$HOME/.config/linux-dictation/microphone"
+"$app" toggle
+for i in {1..50}; do
+    if grep -q 'Use one PipeWire source name' "$HOME/tray.log"; then break; fi
+    sleep .05
+done
+grep -q 'Use one PipeWire source name' "$HOME/tray.log"
+echo alsa_input.usb-test.iec958-stereo > "$HOME/.config/linux-dictation/microphone"
 "$app" toggle
 sleep .1
 "$app" cancel
@@ -70,6 +83,8 @@ echo default > "$HOME/.config/linux-dictation/microphone"
 grep -Fx default "$HOME/.config/linux-dictation/microphone"
 "$app" toggle
 wait_for_text 'Test phrase.'
+test "$(tray_property IconName)" = 's ""'
+tray_property IconPixmap | grep -qF '255 255 52 63'
 if grep -q -- '--target=' "$HOME/args"; then exit 1; fi
 "$app" toggle
 wait_for_text 'Test phrase. Test phrase.'
@@ -79,3 +94,4 @@ ln -s "$PWD/$app" "$HOME/.local/bin/linux-dictation"
 wait "$pid"
 pid=
 ./quit.sh | grep -F 'not running'
+test ! -e "$HOME/notifications"

@@ -6,6 +6,10 @@ Press again to finish. **Keep the field focused until the tray returns to idle.*
 Switching apps can send pending text to the new window. No clipboard or
 manual paste is involved.
 
+The tray shows a microphone when idle, a **red dot** while recording, and
+a gear while finishing transcription. Linux Dictation sends no desktop
+notifications. GNOME may still show its own microphone and input indicators.
+
 The recorder splits on pauses or after about five seconds of continuous speech.
 Inference adds a delay that depends on your CPU. Words near a cut may be
 misheard. Recording ends automatically after five minutes. The tray's
@@ -93,7 +97,7 @@ Outside GNOME, bind the absolute path to `~/.local/bin/linux-dictation toggle`
 in your desktop's global shortcut settings. X11 uses xdotool. Other Wayland
 compositors need wtype and support for the virtual keyboard protocol.
 On non-apt systems install a C++ compiler, make, CMake, curl, pw-record,
-notify-send, and the applicable typing tool first. GNOME shortcut setup uses
+pw-dump, and the applicable typing tool first. GNOME shortcut setup uses
 Python 3 and PyGObject. The tray requires a StatusNotifierItem host.
 
 ## Troubleshooting and removal
